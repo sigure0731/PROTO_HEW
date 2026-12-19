@@ -1,0 +1,381 @@
+﻿#pragma once
+#include <unordered_map>
+#include <unordered_set>
+#include "MonoBehavior.h"
+#include "SpeedBoostComponent.h"
+
+class Rigidbody2DComponent;
+class AnimatorComponent;
+class PlayerAudioComponent;
+class BoxCollider2D;
+class StaminaComponent;
+
+// サンプル用の基本的なプレイヤー操作
+// WASDで上下左右に移動し、敵に触れるとHPが減る
+class PlayerController : public MonoBehavior
+{
+public:
+	~PlayerController() override = default;
+
+	void Awake() override;
+	void Update(float deltaTime) override;
+
+	void OnCollisionEnter2D(const GameObject& other) override;
+
+	void OnCollisionEnter2D(
+		const GameObject& other,
+		const CollisionManifold& manifold) override;
+
+	void OnCollisionStay2D(
+		const GameObject& other,
+		const CollisionManifold& manifold) override;
+
+	//チェックポイント
+	void SetCheckpoint(const DirectX::XMFLOAT3& position, GameObject* checkpoint);
+	DirectX::XMFLOAT3 GetCheckpointPosition() const
+	{
+		return lastCheckpointPosition;
+	}
+	//復帰処理
+	void RespawnAtCheckPoint();
+
+	// 残像などから参照する
+	bool IsDashing() const { return isDashing; }
+	bool IsFacingRight() const { return isFacingRight; }
+
+	// 画面に出す調査用。壁のぼりに入れないときの原因を見るため
+	bool IsGrounded() const { return isGrounded; }
+	bool IsTouchingWallDebug() const { return debugTouchingWall; }
+	bool IsTouchingCeilingDebug() const { return debugTouchingCeiling; }
+	bool IsWallClimbingDebug() const { return debugWallClimbing; }
+	float GetWallNormalXDebug() const { return debugWallNormalX; }
+	float GetDashDirection() const { return dashDirection; }
+	float GetWallKickLockTimer() const { return wallKickLockTimer; }
+	float GetCeilingHangTimerDebug() const { return ceilingHangTimer; }
+	bool IsLedgeGraceRunningDebug() const { return isLedgeGraceRunning; }
+	bool IsWallTopTransitioningDebug() const { return isWallTopTransitioning; }
+	bool IsCeilingKnockbackDebug() const { return isCeilingKnockback; }
+	bool IsSlidingDebug() const { return isSliding; }
+	bool IsLoopMovementDebug() const
+	{
+		return movementMode == MovementMode::Loop;
+	}
+	float GetVelocityYDebug() const;
+	float GetGravityDebug() const;
+	int GetContactCountDebug() const
+	{
+		return static_cast<int>(groundContacts.size());
+	}
+
+	float GetHP() const { return hp; }
+	float GetMaxHP() const { return maxHP; }
+	bool IsDead() const { return isDead || hp <= 0.f; }
+
+	float moveSpeed = 300.f;
+	float maxHP = 100.f;
+	float invulnerabilityDuration = 1.f;
+
+	float dashSpeedMultiplier=1.5f; //ダッシュの倍率
+
+	// 仕様書 第7章：壁のぼりの速さ（ダッシュ速度にさらに掛ける倍率）
+	float wallClimbSpeedMultiplier = 1.0f;
+
+	// 仕様書 第6章：スタミナの消費量
+	float dashStaminaPerSecond = 22.f;  // ダッシュ中（毎秒）
+	float jumpStaminaPerSecond = 30.f;  // ダッシュ中ジャンプ（押している間・毎秒）
+	float slideStaminaCost = 25.f;      // スライディング1回
+
+	// 仕様書 第9章：スライディング中の高さ（通常の高さに対する比率）
+	float slideHeightRatio = 0.5f;
+
+	// 仕様書 第8章：壁キック（毎回同じ向き・強さで飛ぶ）
+	float wallKickSpeedX = 480.f;        // 壁と反対側へ飛ぶ速さ
+	float wallKickSpeedY = 780.f;        // 上へ飛ぶ速さ
+	float wallKickStaminaCost = 9.f;     // 1回の消費
+	float wallKickLockDuration = 0.12f;  // 蹴った直後に壁をつかみ直さない時間
+
+	//横方向の慣性
+	float horizontalInertia = 0.f;
+
+	void OnCollisionStay2D(const GameObject& other) override;
+	void OnCollisionExit2D(const GameObject& other) override;
+
+	// ジャンプ設定
+float maxJumpHeight = 156.25f;  // 最大ジャンプ高度
+
+// 重力。編集モードから直接決める
+float normalGravity = 0.f;
+
+// 落ちている間だけ重力に掛ける倍率（1 で上昇と同じ）
+float fallGravityMultiplier = 1.f;
+
+float jumpToApexTime = 0.625f;  // 重力と高さから決まる、最高地点までの時間
+
+float jumpPower = 500.f;        // 重力と高さから決まるジャンプ速度
+
+void UpdateJumpSettings();
+	// プレイヤーをゲーム開始位置へ戻す。
+	void RespawnAtInitialPosition();
+
+	// 通常ジャンプで天井にぶつかった後の滞空時間
+	float ceilingHangTimer = 0.f;
+
+	// 天井にぶつかってから落下を始めるまでの時間
+	float ceilingHangDuration = 0.2f;
+
+	//加速の残り時間表示
+	float GetBoostRemainingTime() const
+	{
+		return speedBoost != nullptr
+			? speedBoost->GetRemainingTime()
+			: 0.0f;
+	}
+
+	float GetBoostRemainingRatio() const
+	{
+		return speedBoost != nullptr
+			? speedBoost -> GetRemainingRatio()
+			:0.0f;
+	}
+
+	//スタミナ残量の割合取得
+	float GetStaminaRatio() const;
+
+	//最小発動量以上のスタミナがあるかどうか
+	bool CanStartStaminaAction() const;
+
+	//試用のスタミナ関連の関数など（不都合ならけして）
+	void RecoverStamina();
+	bool TryActivateAccelerationDevice(const GameObject* device);
+
+private:
+
+	enum class MovementMode
+	{
+		Normal, // 通常移動
+		Loop    // ループ移動
+	};
+
+	MovementMode movementMode = MovementMode::Normal;
+	void HandleLoopMovement(float deltaTime);
+
+	void HandleInput();
+	void HandleMovement(float deltaTime);
+	void HandleAnimation();
+	void HandleJump(float deltaTime);      // ジャンプ処理
+	void Respawn();
+	void HandleDash();
+	void EndDash();
+	void UpdateStamina(float deltaTime);
+
+	// 落ちている間だけ重力を強くする
+	void ApplyFallGravity();
+
+	// 調査用：重力を変えた場所を記録しながら設定する
+	void SetGravityFrom(float value, const char* source);
+
+	// 調査用：状態が変わったらログへ書き出す
+	void LogState(float deltaTime);
+
+	// 自動再現モード
+	void UpdateAutoTest(float deltaTime);
+
+	bool autoTestStarted = false;
+	bool autoTestJumped = false;
+	bool autoTestJumpPressed = false;
+	float autoTestTimer = 0.f;
+
+	const char* gravitySource = "-";
+	float logTimer = 0.f;
+	float floatTimer = 0.f;
+	bool hasLoggedFloat = false;
+	bool prevDashing = false;
+	bool prevGrounded = false;
+	bool prevSliding = false;
+	bool prevLedgeGrace = false;
+	bool prevWallTop = false;
+	bool prevKnockback = false;
+	bool prevClimbing = false;
+	bool prevCeilingHang = false;
+
+	// 立ち上がれる高さが頭上にあるか（スライディングの延長に使う）
+	bool HasHeadroomToStand() const;
+
+	// 接触した相手の位置から、本当に床か天井かを確かめる。
+	// タイルの角では、横の壁なのに上下向きの法線が出ることがあるため
+	bool IsFloorContact(const GameObject& other) const;
+	bool IsCeilingContact(const GameObject& other) const;
+
+	// 仕様書 第8章：壁のぼり中のジャンプ
+	void DoWallKick(const DirectX::XMFLOAT2& wallNormal);
+
+	// スライド
+	void HandleSlideInput();
+	void HandleSlideMovement(float deltaTime);
+	void EndSlide();
+
+	void HandleNormalMovement(float deltaTime);
+
+	void HandleDive();
+
+	bool isDiving = false;
+
+	bool isDashing = false;//ダッシュ中か調べる
+
+	// スライド中か
+	bool isSliding = false;
+
+	// スライディング発動時にスタミナが足りなかったか（滑り切ったらダッシュ解除）
+	bool slideStaminaWasShort = false;
+
+	// ジャンプキーを押し続けているか（高さ可変ジャンプ用）
+	bool isJumpHeld = false;
+
+	// 壁キック直後に同じ壁をつかみ直さないための時間
+	float wallKickLockTimer = 0.f;
+
+	// 壁のぼり中に壁へ押しつける速さ（接触を切らさないため）
+	float wallStickSpeed = 60.f;
+
+	// 壁に押し付けているときの、壁へ向かう速さの上限。
+	// 大きいとめり込んで、タイルの境目で引っかかる
+	float wallPushSpeed = 30.f;
+
+	// 画面に出す調査用の状態
+	bool debugTouchingWall = false;
+	bool debugTouchingCeiling = false;
+	bool debugWallClimbing = false;
+	float debugWallNormalX = 0.f;
+
+	// 壁のぼり中に天井へぶつかった：滞空が終わったらダッシュを解除する
+	bool endDashAfterCeilingHang = false;
+
+	// スライドの残り時間
+	float slideTimer = 0.f;
+
+	// スライド継続時間
+	float slideDuration = 0.35f;
+
+	// スライド速度
+	float slideSpeed = 700.f;
+
+	// スライドする方向
+	float slideDirection = 1.f;
+
+	// 通常時の当たり判定を保存
+	DirectX::XMFLOAT2 normalColliderHalfExtents = {};
+	DirectX::XMFLOAT2 normalColliderOffset = {};
+
+
+	BoxCollider2D* playerCollider = nullptr;
+
+	float dashDirection = 1.f;
+
+	bool isGrounded = false;
+
+	// 入力がないときも最後に向いていた方向を保つ。
+	bool isFacingRight = true;
+
+	// コヨーテタイム
+	float coyoteTime = 0.5f;
+	float coyoteTimer = 0.f;
+
+
+	bool isLedgeGraceRunning = false;
+	float ledgeGracePreviousX = 0.f;
+	float ledgeGraceDistanceTravelled = 0.f;
+	float ledgeGraceLimit = 64.f;
+
+	// 空中走行の能力があるときに、猶予距離へ掛ける倍率
+	float ledgeGraceAirRunMultiplier = 4.f;
+
+	// 実際に使う猶予距離（調整値から毎回決める）
+	float ledgeGraceCurrentLimit = 64.f;
+	float ledgeGraceDirection = 0.f;
+
+	// 進めていない時間。壁に当たって止まったまま浮かないようにする
+	float ledgeGraceBlockedTimer = 0.f;
+
+	// これだけ進めなかったら猶予走行をやめる
+	float ledgeGraceBlockedLimit = 0.08f;
+
+	
+
+	// トゲに触れて死亡しているか
+	bool isDead = false;
+
+	// プレイヤーの足元のY座標
+	float previousPlayerBottom = 0.f;
+	float previousPlayerTop = 0.f;
+	float previousPlayerLeft = 0.f;
+	float previousPlayerRight = 0.f;
+
+	DirectX::XMFLOAT3 lastCheckpointPosition = {};
+	// 最後に触れたチェックポイントのオブジェクト。
+	GameObject* lastCheckpointObject = nullptr;
+
+	// ゲーム開始時のプレイヤー位置。
+	DirectX::XMFLOAT3 initialPosition = {};
+
+	DirectX::XMFLOAT2 SelectSurfaceNormal() const;
+
+	Rigidbody2DComponent* rb = nullptr;
+	AnimatorComponent* anim = nullptr;
+	PlayerAudioComponent* playerAudio = nullptr;
+
+
+	float inputX = 0.f;
+	float inputY = 0.f;
+
+	float hp = 100.f;
+	float invulnerabilityTimer = 0.f;
+
+	float playTimer = 0.f;
+
+	DirectX::XMFLOAT2 collisionNormal = { 0.f, 0.f };
+
+	// 前フレームで移動していた地形面
+	DirectX::XMFLOAT2 previousSurfaceNormal = { 0.f, 0.f };
+	bool hasPreviousSurfaceNormal = false;
+
+	std::unordered_map<const GameObject*, DirectX::XMFLOAT2> groundContacts;
+
+	bool isTouchingGround = false;
+
+	bool wasTouchingCeiling = false;
+	// 天井にぶつかった後、地面に着地するまで操作を禁止する
+	bool isCeilingKnockback = false;
+
+	// 壁の上端から上側の足場へ移動中か
+	bool isWallTopTransitioning = false;
+	// 壁の上端位置を記憶する
+	float wallTopY = 0.f;
+	// 壁の上端を越えるときの移動方向
+	float wallTopDirection = 0.f;
+	bool hasWallTop = false;
+	SpeedBoostComponent* speedBoost = nullptr;
+
+	bool hasUsedAirRunJump = false;
+
+	void WarpToPosition(const DirectX::XMFLOAT3& position);
+
+	//スタミナ用
+	StaminaComponent* stamina = nullptr;
+
+	//現在のダッシュ中に使った加速装置を記録
+	std::unordered_set<const GameObject*> usedAccelerationDevice;
+
+
+public:
+	// 編集モードから調整するための参照
+	float& SlideDurationRef() { return slideDuration; }
+	float& SlideSpeedRef() { return slideSpeed; }
+	float& CoyoteTimeRef() { return coyoteTime; }
+	float& LedgeGraceLimitRef() { return ledgeGraceLimit; }
+
+	// 保存するときに読むためのもの
+	float GetSlideDuration() const { return slideDuration; }
+	float GetSlideSpeed() const { return slideSpeed; }
+	float GetCoyoteTime() const { return coyoteTime; }
+	float GetLedgeGraceLimit() const { return ledgeGraceLimit; }
+};

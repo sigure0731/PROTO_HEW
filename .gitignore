@@ -1,0 +1,94 @@
+# ========================
+#  Visual Studio
+# ========================
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+
+vcpkg_installed/
+x64/
+
+# ========================
+#  Build Output
+# ========================
+[Dd]ebug/
+[Rr]elease/
+[Xx]64/
+[Xx]86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+out/
+
+# ========================
+#  CMake (if applicable)
+# ========================
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CMakeSettings.json
+build/
+install/
+_deps/
+
+# ========================
+#  Compiled Shaders
+# ========================
+*.cso
+*.fxo
+*.pdb
+
+# ========================
+#  C++ General
+# ========================
+*.obj
+*.lib
+*.dll
+*.exe
+*.ilk
+*.map
+*.exp
+*.idb
+*.ipdb
+*.iobj
+*.pgc
+*.pgd
+*.rsp
+*.tlog
+
+# ========================
+#  Logs & Misc
+# ========================
+*.log
+*.cache
+ipch/
+*.opensdf
+*.sdf
+*.psess
+
+# ========================
+#  Imgui
+# ========================
+imgui.ini
+# ========================
+#  作業用バックアップ
+# ========================
+*.bak
+*.bak[0-9]
+*.bak[0-9][0-9]
+*.bak[0-9][0-9][0-9]
+
+# ========================
+#  ドット絵の確認用出力
+# ========================
+# tools/ のスクリプトが目で確かめるために出す画像。ゲームでは使わず、
+# 走らせるたびに出来るので git には入れない
+preview_*.png
+# gen_template.py の見本出力。コピー元の動作確認用でゲームでは使わない
+assets/tile_template.png

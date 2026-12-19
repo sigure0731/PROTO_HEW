@@ -1,0 +1,109 @@
+﻿#pragma once
+
+#include <fstream>
+#include <sstream>
+#include <string>
+
+// 自動再現モード。
+// logs/autotest.txt があると、タイトルを飛ばして Game を開き、
+// 書かれた内容どおりにプレイヤーを動かして、ログを残して終了する。
+// ビルドし直さなくても、このファイルを書き換えるだけで条件を変えられる。
+//
+// 書き方（1行1項目、省略可）
+//   x=1200        開始位置X
+//   y=-300        開始位置Y
+//   dir=-1        横入力（-1 左 / 1 右 / 0 なし）
+//   dash=0        1 ならダッシュ状態で開始
+//   jump=0.5      この秒数で1回ジャンプ（-1 でジャンプしない）
+//   quit=6        この秒数で終了
+namespace AutoTest
+{
+	struct Settings
+	{
+		bool enabled = false;
+		float startX = 0.f;
+		float startY = 0.f;
+		bool hasStartPos = false;
+		float dir = 0.f;
+		bool dash = false;
+		float jumpAt = -1.f;
+		float jumpHold = 0.4f;
+		float quitAt = 6.f;
+	};
+
+	inline Settings& Get()
+	{
+		static Settings settings = []()
+			{
+				Settings result;
+
+				std::ifstream file("../../logs/autotest.txt");
+
+				if (!file)
+				{
+					return result;
+				}
+
+				result.enabled = true;
+
+				std::string line;
+
+				while (std::getline(file, line))
+				{
+					const size_t separator = line.find('=');
+
+					if (separator == std::string::npos)
+					{
+						continue;
+					}
+
+					const std::string key = line.substr(0, separator);
+					const std::string value = line.substr(separator + 1);
+
+					float number = 0.f;
+					std::istringstream stream(value);
+					stream >> number;
+
+					if (key == "x")
+					{
+						result.startX = number;
+						result.hasStartPos = true;
+					}
+					else if (key == "y")
+					{
+						result.startY = number;
+						result.hasStartPos = true;
+					}
+					else if (key == "dir")
+					{
+						result.dir = number;
+					}
+					else if (key == "dash")
+					{
+						result.dash = number != 0.f;
+					}
+					else if (key == "jump")
+					{
+						result.jumpAt = number;
+					}
+					else if (key == "jumphold")
+					{
+						result.jumpHold = number;
+					}
+					else if (key == "quit")
+					{
+						result.quitAt = number;
+					}
+				}
+
+				return result;
+			}();
+
+		return settings;
+	}
+
+	inline bool IsEnabled()
+	{
+		return Get().enabled;
+	}
+}

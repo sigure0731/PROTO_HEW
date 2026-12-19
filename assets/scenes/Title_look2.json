@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "scene": "Title",
+ "objects": [
+  ],
+ "hud": {"staminaGauge":[22.0,2.0],"staminaGaugeScale":1.0},
+ "areas": [
+  ]
+}

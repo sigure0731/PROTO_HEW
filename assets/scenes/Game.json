@@ -1,0 +1,11 @@
+{
+ "version": 1,
+ "scene": "Game",
+ "objects": [
+  {"prefab":"player","name":"player","position":[-768.0,-512.0,1.0],"playerSettings":{"moveSpeed":400.0,"maxJumpHeight":200.0,"jumpToApexTime":0.392,"gravity":2600.0,"minJumpHeight":10.0,"riseGravityMultiplier":1.0,"apexGravityMultiplier":0.85,"apexThreshold":210.0,"jumpBufferTime":0.1,"dashRampTime":0.35,"fallGravityMultiplier":1.5,"maxFallSpeed":930.0,"dashJumpHeightMultiplier":1.2,"dashJumpAirSpeedMultiplier":1.0,"dashJumpGravityMultiplier":1.5,"tightGapClearance":17.0,"dashTurnInertia":0.8,"dashDriftDeceleration":900.0,"dashDriftEasing":false,"dashDriftEaseType":0,"dashTurnOnlyOnGround":true,"dashCannotEnd":false,"dashStepUpHeight":68.0,"dashStepUpSpeed":900.0,"ledgeAssistHeight":32.0,"ledgeAssistMaxVerticalSpeed":150.0,"ceilingVarJumpGrace":0.05,"wallHitKnockbackSpeed":200.0,"wallHitKnockbackUpSpeed":700.0,"wallHitLockDuration":0.5,"jumpStretchX":0.6,"jumpStretchY":1.4,"landSquashX":1.6,"landSquashY":0.4,"landSquashMaxSpeed":1400.0,"squashRecoverSpeed":1.75,"cornerCorrectionWidth":12.0,"horizontalInertia":0.0,"dashSpeedMultiplier":2.0,"wallClimbSpeedMultiplier":0.71,"slideDuration":0.4,"slideSpeedMultiplier":1.2,"slideHeightRatio":0.5,"crouchSpeedMultiplier":0.72,"rollColliderHalfExtents":[0.15,0.15],"rollColliderOffset":[0.0,-0.234],"fallLimitY":-1620.0,"dashUnlockedAtStart":true,"coyoteTime":0.08,"ceilingHangDuration":0.05,"dashStaminaPerSecond":10.0,"jumpStaminaPerSecond":19.5,"slideStaminaCost":20.5,"wallKickStaminaCost":9.0,"wallKickSpeedX":480.0,"wallKickSpeedY":780.0,"wallKickLockDuration":0.12,"maxStamina":100.0,"staminaRecoveryPerSecond":20.0,"staminaMinimumActivation":10.0,"cameraCellsX":30,"cameraCellsY":17,"cameraFollowSharpness":8.0,"cameraTransitionDuration":0.6,"abilities":[[true,true,false],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true],[true,true,true]]},"rotation":0.0,"scale":[130.0,130.0,1.0],"collider":{"halfExtents":[0.21,0.32],"offset":[0.025,-0.041]}}
+  ],
+ "backgrounds": [{"position":[640.0,-288.0,50.0],"scale":[6400.0,1472.438,1.0]},{"position":[864.0,1440.0,50.0],"scale":[8000.0,1486.0,1.0]}],
+ "hud": {"staminaGauge":[29.0,28.0],"staminaGaugeScale":1.0},
+ "areas": [
+  ]
+}

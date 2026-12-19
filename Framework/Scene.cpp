@@ -2,6 +2,7 @@
 #include "PrefabRegistry.h"
 #include "SpriteVertex.h"
 #include "App.h"
+#include "AutoTileComponent.h"
 
 GameObject* Scene::Instantiate(const std::string& prefab, const DirectX::XMFLOAT3& pos)
 {
@@ -56,6 +57,61 @@ GameObject* Scene::Add2DObject()
 	return objects.back().get();
 }
 
+GameObject* Scene::AddGroundRun(DirectX::XMFLOAT3 center, float width)
+{
+	auto body = std::make_unique<GameObject>(context);
+	body->SetTag(ObjectTag::GROUND);
+	body->SetName("GroundRun");
+	body->SetPrefabName("platform");
+
+	auto& tr = *body->GetTransform();
+	tr.SetPosition(center);
+	tr.SetScale({ width, 64.f, 1.f });
+	auto& rb = body->AddComponent<Rigidbody2DComponent>(tr, 1.f);
+	rb.SetGravity(0.f);
+	rb.SetIsStatic(true);
+	body->AddComponent<BoxCollider2D>(DirectX::XMFLOAT2{ 0.5f, 0.5f },
+		DirectX::XMFLOAT2{ 0.f, 0.f }, false, tr);
+
+	auto* raw = body.get();
+	pendingSpawn.push_back(std::move(body));
+	return raw;
+}
+
+void Scene::ShowTerrainTile(int slot, DirectX::XMFLOAT3 pos)
+{
+	if (static_cast<std::size_t>(slot) == terrainSprites.size())
+	{
+		const auto quad = MakeSpriteQuad();
+		auto obj = std::make_unique<GameObject>(quad.vertices, quad.indices, context);
+		auto& anim = obj->AddComponent<AnimatorComponent>(context.renderer);
+		// 静止画の更新は SetTerrainMask だけで行う
+		context.animationSys.Unregister(&anim);
+		anim.SetRenderLayer(RenderLayer::Default);
+		anim.SetSortOrder(0);
+		anim.SetSheet(L"../../assets/tile_ground_auto.png",
+			AutoTileComponent::sheetColumns, AutoTileComponent::sheetRows);
+		anim.SetTileSize({ 0.f, 0.f });
+		obj->GetTransform()->SetScale({ 64.f, 64.f, 1.f });
+		terrainSprites.push_back(std::move(obj));
+	}
+	auto& obj = *terrainSprites.at(slot);
+	obj.GetTransform()->SetPosition(pos);
+	obj.GetComponent<AnimatorComponent>()->SetEnabled(true);
+}
+
+void Scene::HideTerrainTile(int slot)
+{
+	terrainSprites.at(slot)->GetComponent<AnimatorComponent>()->SetEnabled(false);
+}
+
+void Scene::SetTerrainMask(int slot, int mask)
+{
+	const int frame = AutoTileComponent::FrameForMask(mask);
+	auto* anim = terrainSprites.at(slot)->GetComponent<AnimatorComponent>();
+	anim->SetAnimationRange("Static", frame, frame, 1.f, false);
+}
+
 void Scene::Destroy(GameObject* object)
 {
 	if (!object)
@@ -97,7 +153,11 @@ void Scene::Clear()
 		removed.insert(obj.get());
 	}
 
+	for (const auto& sprite : terrainSprites)
+		removed.insert(sprite.get());
+
 	UnregisterManyFromSys(removed);
+	terrainSprites.clear();
 	objects.clear();
 	pendingSpawn.clear();
 	pendingDestroy.clear();

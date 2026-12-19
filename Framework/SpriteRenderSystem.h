@@ -46,6 +46,11 @@ public:
 
 		for (auto* sprite : renderers)
 		{
+			if (!sprite->IsEnabled())
+			{
+				continue;
+			}
+
 			// カメラの外にあるスプライトは描画しない（定数バッファの更新とドローコールを省く）
 			// アニメーションの更新は AnimationSystem で別に行うので、画面外でも進み続ける
 			if (isCullingEnabled && !sprite->IsInView(cullRect))

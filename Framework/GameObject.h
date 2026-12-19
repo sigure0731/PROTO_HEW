@@ -26,6 +26,9 @@ class Renderer;
 class GameObject
 {
 public:
+	//描画リソースを作らない物理用のオブジェクト
+	explicit GameObject(GameContext& ctx);
+
 	// for 3d
 	GameObject(const MaterialData& matData, const ModelReader& modelReader, GameContext& context,
 		const std::wstring& vsPath = L"VertexShader.cso", const std::wstring& psPath = L"PixelShader.cso");

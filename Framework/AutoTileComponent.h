@@ -22,6 +22,11 @@
 class AutoTileComponent : public MonoBehavior
 {
 public:
+	static int FrameForMask(int mask)
+	{
+		return tileIndexFromMask[mask & 255];
+	}
+
 	// タイルセットの並び
 	static constexpr int sheetColumns = 8;
 	static constexpr int sheetRows = 6;

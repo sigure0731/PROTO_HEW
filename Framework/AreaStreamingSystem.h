@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -11,6 +12,7 @@
 
 class Scene;
 class GameObject;
+class TerrainStream;
 
 //エリア外にでた消える床の状態
 struct AreaFloorState
@@ -80,6 +82,9 @@ struct AreaObjectData
 class AreaStreamingSystem
 {
 private:
+	std::shared_ptr<TerrainStream> terrain;
+	std::size_t terrainTileCount = 0;
+
 	//現在のエリア
 	int currentArea = -1;
 
@@ -119,6 +124,8 @@ private:
 	);
 
 public:
+	void PrepareTerrain();
+
 	bool enabled = false;
 
 	//リトライ要求
@@ -168,7 +175,7 @@ public:
 
 	std::size_t GetRegisteredObjectCount() const
 	{
-		return objects.size();
+		return objects.size() + terrainTileCount;
 	}
 
 	//ゲーム内時間を進める

@@ -22,6 +22,12 @@ GameObject::GameObject(const MaterialData& matData, const ModelReader& modelRead
 	//}
 }
 
+GameObject::GameObject(GameContext& ctx) :context(&ctx), renderer(&ctx.renderer), scriptSystem(&ctx.scriptSys),
+animationSystem(&ctx.animationSys), renderSystem(&ctx.renderSys), physicsSystem(&ctx.physicsSys)
+{
+	AddComponent<TransformComponent>();
+}
+
 GameObject::GameObject(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices, GameContext& context,
                        const std::wstring& vsPath, const std::wstring& psPath)
 {

@@ -27,6 +27,13 @@ public:
 
 	GameObject* Instantiate(const std::string& prefab, const DirectX::XMFLOAT3& pos);
 	GameObject* InstantiateAsLayout(const std::string& prefab, const DirectX::XMFLOAT3& pos);
+
+	//エリア管理専用
+	GameObject* AddGroundRun(DirectX::XMFLOAT3 center, float width);
+	void ShowTerrainTile(int slot, DirectX::XMFLOAT3 pos);
+	void HideTerrainTile(int slot);
+	void SetTerrainMask(int slot, int mask);
+
 	GameObject* Add2DObject();
 	void Destroy(GameObject* object);
 
@@ -101,6 +108,8 @@ private:
 
 	std::vector<std::unique_ptr<GameObject>> objects;
 	std::vector<std::unique_ptr<GameObject>> pendingSpawn;
+	//プレイ中の通常床の絵だけを保持
+	std::vector<std::unique_ptr<GameObject>> terrainSprites;
 	std::vector<GameObject*> pendingDestroy;
 	bool isClearing = false;
 	unsigned int structureVersion = 0;

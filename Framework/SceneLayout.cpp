@@ -31,6 +31,7 @@
 #include"CheckpointComponent.h"
 #include "KeyComponent.h"
 #include "StageReset.h"
+#include "TerrainStream.h"
 
 namespace
 {
@@ -1531,6 +1532,17 @@ void AreaStreamingSystem::UnloadObject(
 	data.instanceId = 0;
 }
 
+void AreaStreamingSystem::PrepareTerrain()
+{
+	if (!enabled || terrain || AutoTileComponent::cellSize != 64.f) return;
+	auto plan = std::make_shared<TerrainStream>();
+	if (!plan->Build(objects, StageAreas::Count())) return;
+
+	terrainTileCount = plan->TileCount();
+	terrain = std::move(plan);
+	std::erase_if(objects, [](const auto& d) { return d.prefab == "platform"; });
+}
+
 void AreaStreamingSystem::Update(Scene& scene)
 {
 	if (!enabled || playerId == 0)
@@ -1572,7 +1584,8 @@ void AreaStreamingSystem::Update(Scene& scene)
 	if (!areaChanged &&
 		!transitionFinished &&
 		!reset &&
-		pendingLoads.empty())
+		pendingLoads.empty()&&
+		(!terrain||!terrain->HasPending()))
 	{
 		return;
 	}
@@ -1672,6 +1685,13 @@ void AreaStreamingSystem::Update(Scene& scene)
 			{
 				++loadedAreaCount;
 			}
+		}
+
+		if (terrain)
+		{
+			const bool immediate = firstLoad || reset || preloadBudget == 0 || (areaChanged && !adjacentMove);
+
+			terrain->Sync(scene, required, currentArea, immediate, position);
 		}
 
 		// 現在存在するオブジェクトをIDから引けるようにする
@@ -1784,7 +1804,7 @@ void AreaStreamingSystem::Update(Scene& scene)
 						inCurrentArea ||
 						firstLoad ||
 						reset ||
-						!adjacentMove)
+						(areaChanged&&!adjacentMove))
 					{
 						SpawnObject(scene, data);
 					}
@@ -1824,11 +1844,17 @@ void AreaStreamingSystem::Update(Scene& scene)
 		++count;
 	}
 
-	// 削除・生成の予約を反映する
+	if (terrain)
+	{
+		terrain->Pump(scene, preloadBudget - count);
+	}
+
 	scene.FlushPending();
 
-	// エリア境界のオートタイルを更新する
-	AutoTileComponent::ApplyAll(scene);
+	if (!terrain)
+	{
+		AutoTileComponent::ApplyAll(scene);
+	}
 }
 
 void AreaStreamingSystem::SetCheckpoint(
@@ -2161,6 +2187,8 @@ SceneLayout::Result SceneLayout::Load(Scene& scene, const std::string& sceneName
 	{
 		scene.FlushPending();
 
+		scene.areaStream.PrepareTerrain();
+
 		// 開始位置が区画外でも初回判定を必ず行う
 		scene.areaStream.RequestReset();
 
@@ -2187,7 +2215,6 @@ bool SceneLayout::HasObjectSettings(const GameObject& obj)
 	if (const BoxCollider2D* col = obj.GetComponent<BoxCollider2D>(); col && col->IsShapeModified())
 	{
 		return true;
-		
 	}
 
 	return obj.GetComponent<PlayerController>() != nullptr ||

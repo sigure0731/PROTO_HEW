@@ -216,12 +216,14 @@
   <ItemGroup>
     <ClInclude Include="AccelerationDeviceComponent.h" />
     <ClInclude Include="AreaStreamingSystem.h" />
+    <ClInclude Include="AutoTileComponent.h" />
     <ClInclude Include="FallingFloorComponent.h" />
     <ClInclude Include="SpringComponent.h" />
     <ClInclude Include="SpikeTrapComponent.h" />
     <ClInclude Include="GravityBodyComponent.h" />
     <ClInclude Include="StageReset.h" />
     <ClInclude Include="DashOrbComponent.h" />
+    <ClInclude Include="TerrainStream.h" />
     <ClInclude Include="TutorialSignComponent.h" />
     <ClInclude Include="DemoWallComponent.h" />
     <ClInclude Include="StartPointComponent.h" />
